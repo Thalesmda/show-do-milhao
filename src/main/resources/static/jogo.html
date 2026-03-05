@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Jogo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-dark text-white">
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between">
+        <h4>Jogador: <span id="nomeJogador">Nome</span></h4>
+        <h4>💰 R$ <span id="valor">0</span></h4>
+        <h4>⏳ <span id="timer">02:30</span></h4>
+    </div>
+
+    <div class="card bg-secondary mt-4">
+        <div class="card-body">
+            <h5 class="card-title" id="pergunta">
+                Pergunta aparecerá aqui...
+            </h5>
+
+            <div class="d-grid gap-2 mt-3">
+                <button id="altA" class="btn btn-outline-light"
+                        onclick="responder('A')"></button>
+
+                <button id="altB" class="btn btn-outline-light"
+                        onclick="responder('B')"></button>
+
+                <button id="altC" class="btn btn-outline-light"
+                        onclick="responder('C')"></button>
+
+                <button id="altD" class="btn btn-outline-light"
+                        onclick="responder('D')"></button>
+            </div>
+
+            <div class="mt-3 text-center">
+                <h4 id="mensagemResultado"></h4>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+    const jogoId = localStorage.getItem("jogoId");
+
+    if (!jogoId) {
+        window.location.href = "jogar.html";
+    }
+
+    let tempoRestante = 150;
+    let intervalo;
+    let respostaSelecionada = null;
+    let modal;
+
+    function formatarTempo(segundos) {
+        const min = Math.floor(segundos / 60);
+        const seg = segundos % 60;
+        return String(min).padStart(2, '0') + ":" +
+               String(seg).padStart(2, '0');
+    }
+
+    function iniciarTimer() {
+
+        tempoRestante = 150;
+        document.getElementById("timer").innerText = formatarTempo(tempoRestante);
+
+        clearInterval(intervalo);
+
+        intervalo = setInterval(() => {
+
+            tempoRestante--;
+            document.getElementById("timer").innerText =
+                formatarTempo(tempoRestante);
+
+            if (tempoRestante <= 0) {
+
+                clearInterval(intervalo);
+
+                // Envia resposta errada automática
+                fetch("http://localhost:8080/jogo/" + jogoId +
+                      "/responder?resposta=ERRADO", {
+                    method: "POST"
+                })
+                .then(response => response.json())
+                .then(data => {
+
+                    localStorage.setItem("premioFinal", data.valorAcumulado);
+                    localStorage.removeItem("jogoId");
+                    window.location.href = "resposta-incorreta.html";
+                });
+            }
+
+        }, 1000);
+    }
+
+    function limparCores() {
+        ["A","B","C","D"].forEach(letra => {
+            const btn = document.getElementById("alt"+letra);
+            btn.classList.remove("btn-success","btn-danger");
+            btn.classList.add("btn-outline-light");
+        });
+
+        document.getElementById("mensagemResultado").innerText = "";
+    }
+
+    function carregarJogo() {
+
+        limparCores();
+
+        fetch("http://localhost:8080/jogo/" + jogoId)
+        .then(response => response.json())
+        .then(data => {
+
+            document.getElementById("nomeJogador").innerText = data.nomeJogador;
+            document.getElementById("valor").innerText = data.valorAcumulado;
+
+            if (!data.perguntaAtual) return;
+
+            document.getElementById("pergunta").innerText =
+                data.perguntaAtual.enunciado;
+
+            document.getElementById("altA").innerText =
+                "A) " + data.perguntaAtual.alternativaA;
+
+            document.getElementById("altB").innerText =
+                "B) " + data.perguntaAtual.alternativaB;
+
+            document.getElementById("altC").innerText =
+                "C) " + data.perguntaAtual.alternativaC;
+
+            document.getElementById("altD").innerText =
+                "D) " + data.perguntaAtual.alternativaD;
+
+            iniciarTimer();
+        });
+    }
+
+    function responder(letra) {
+
+        respostaSelecionada = letra;
+
+        modal = new bootstrap.Modal(
+            document.getElementById("confirmarModal")
+        );
+
+        document.getElementById("alternativaEscolhida").innerText = letra;
+        modal.show();
+    }
+
+    function confirmarResposta() {
+
+        clearInterval(intervalo);
+
+        fetch("http://localhost:8080/jogo/" + jogoId +
+              "/responder?resposta=" + respostaSelecionada, {
+            method: "POST"
+        })
+        .then(response => response.json())
+        .then(data => {
+
+            modal.hide();
+
+            const mensagem = document.getElementById("mensagemResultado");
+            const botao = document.getElementById("alt" + respostaSelecionada);
+
+            if (!data.ativo) {
+
+                // ERROU
+                botao.classList.remove("btn-outline-light");
+                botao.classList.add("btn-danger");
+
+                mensagem.innerText = "❌ Resposta Errada!";
+                mensagem.className = "text-danger";
+
+                setTimeout(() => {
+                    localStorage.setItem("premioFinal", data.valorAcumulado);
+                    localStorage.removeItem("jogoId");
+                    window.location.href = "resposta-incorreta.html";
+                }, 2000);
+
+            } else {
+
+                // ACERTOU
+                botao.classList.remove("btn-outline-light");
+                botao.classList.add("btn-success");
+
+                mensagem.innerText = "✅ Resposta Certa!";
+                mensagem.className = "text-success";
+
+                setTimeout(() => {
+                    carregarJogo();
+                }, 2000);
+            }
+
+        });
+    }
+
+    window.onload = carregarJogo;
+
+</script>
+
+<!-- Modal -->
+<div class="modal fade" id="confirmarModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Confirmação</h5>
+                <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body text-center">
+                <p>Você deseja confirmar a alternativa:</p>
+                <h4 id="alternativaEscolhida" class="text-warning"></h4>
+            </div>
+
+            <div class="modal-footer border-secondary">
+                <button type="button"
+                        class="btn btn-outline-light"
+                        data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="button"
+                        class="btn btn-success"
+                        onclick="confirmarResposta()">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

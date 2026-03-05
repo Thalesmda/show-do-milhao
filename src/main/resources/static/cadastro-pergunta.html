@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastrar Pergunta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-dark text-white">
+
+<div class="container mt-4">
+    <div class="card bg-secondary text-white shadow-lg">
+        <div class="card-body">
+            <h3 class="text-center mb-4">Cadastro de Perguntas</h3>
+
+            <form id="formPergunta">
+
+                <div class="mb-3">
+                    <label class="form-label">Pergunta:</label>
+                    <textarea id="enunciado"
+                              class="form-control"
+                              rows="3"
+                              required></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <input type="text"
+                           id="alternativaA"
+                           class="form-control mb-2"
+                           placeholder="Alternativa A"
+                           required>
+
+                    <input type="text"
+                           id="alternativaB"
+                           class="form-control mb-2"
+                           placeholder="Alternativa B"
+                           required>
+
+                    <input type="text"
+                           id="alternativaC"
+                           class="form-control mb-2"
+                           placeholder="Alternativa C"
+                           required>
+
+                    <input type="text"
+                           id="alternativaD"
+                           class="form-control mb-2"
+                           placeholder="Alternativa D"
+                           required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Resposta Correta:</label>
+                    <select id="respostaCorreta" class="form-select" required>
+                        <option value="">Selecione</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Nível:</label>
+                    <select id="nivel" class="form-select" required>
+                        <option value="">Selecione</option>
+                        <option value="FACIL">Fácil</option>
+                        <option value="MEDIO">Médio</option>
+                        <option value="DIFICIL">Difícil</option>
+                        <option value="MILHAO">Milhão</option>
+                    </select>
+                </div>
+
+                <div class="d-grid gap-3 mt-4">
+                    <button type="submit" class="btn btn-success">
+                        Salvar Pergunta
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-light"
+                            onclick="history.back()">
+                        Voltar
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- SCRIPT FETCH API -->
+<script>
+    document.getElementById("formPergunta").addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const pergunta = {
+            enunciado: document.getElementById("enunciado").value,
+            alternativaA: document.getElementById("alternativaA").value,
+            alternativaB: document.getElementById("alternativaB").value,
+            alternativaC: document.getElementById("alternativaC").value,
+            alternativaD: document.getElementById("alternativaD").value,
+            respostaCorreta: document.getElementById("respostaCorreta").value,
+            nivel: document.getElementById("nivel").value
+        };
+
+        fetch("/api/perguntas", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(pergunta)
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Erro ao salvar pergunta");
+            }
+            return response.json();
+        })
+        .then(data => {
+            alert("Pergunta salva com sucesso! 💰");
+            document.getElementById("formPergunta").reset();
+        })
+        .catch(error => {
+            alert("Erro ao salvar pergunta.");
+            console.error(error);
+        });
+    });
+</script>
+
+</body>
+</html>
